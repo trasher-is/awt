@@ -128,6 +128,7 @@ const GATES = {
     'inject.launchDossier': 'initFleetLaunchTargetDossier',
     'inject.launchPlanLinks': 'initLaunchPlanLinks',
     'inject.systemPlan': 'initSystemPlan',
+    'inject.systemVision': 'initSystemVision',
     'inject.newsBroadcasts': 'initAllianceNewsAlerts',
     'inject.profilePlGrowth': 'initProfilePLGrowth',
     'inject.profileIntel': 'initProfileHubIntel',

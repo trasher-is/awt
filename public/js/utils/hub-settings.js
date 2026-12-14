@@ -106,6 +106,7 @@
         inject('launchPlanLinks', 'fleets', 'Launch plan links', 'Your planned targets as one-tap fills on the launch form.'),
 
         inject('systemPlan', 'systems', 'System plan note', 'The admins’ standing note on a system page.'),
+        inject('systemVision', 'systems', 'Who sees this system', 'Three tables under a system page: confirmed, possible and friendly vision.'),
         inject('newsBroadcasts', 'systems', 'Alliance broadcasts', 'Alliance announcements at the top of the News page.'),
 
         inject('profilePlGrowth', 'profiles', 'Player Level growth ETA', 'When the next Player Level lands, on profiles.', status('broken')),

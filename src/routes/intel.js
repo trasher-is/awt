@@ -12,6 +12,8 @@ const { requireAuth, requireAdmin } = require('./_middleware');
 const { parseLocaleInt } = require('../../public/js/utils/parse-number.js');
 const { parseTimestamp } = require('../../public/js/utils/sqlite-time.js');
 const { splitThreats } = require('../utils/threat-vision');
+const { classifySystemVision } = require('../utils/system-vision');
+const { isCoordinate } = require('../../public/js/utils/vision-model.js');
 const { previousNames, findByFormerName } = require('../utils/round-archive');
 const { friendlyAllianceTags, ownAllianceTags } = require('../utils/friendly-alliance-tags');
 const { truePowerForAllianceRow } = require('../utils/true-power');
@@ -936,6 +938,38 @@ router.get('/intel/bio-threats', requireAuth, (req, res) => {
     } catch (err) {
         console.error('[DB Error] Failed to fetch bio threat matrix:', err);
         res.status(500).json({ error: 'Failed to retrieve bio threats' });
+    }
+});
+
+// SYSTEM VISION — who sees one system, for the three tables at the bottom of a system page.
+// Computed here rather than in the page: the answer needs every player's sciences, and
+// shipping the roster's intel to each system page to sort it in the browser would put the
+// rule somewhere no Node test reaches. Reads only what the Galaxy and Players buttons have
+// already stored — no request to the game.
+//
+// A system the hub cannot place answers known: false instead of three lists. Without
+// coordinates every distance would be measured from nowhere, and an empty panel reading
+// "nobody sees this" is worse than no panel.
+router.get('/intel/system-vision/:systemId', requireAuth, (req, res) => {
+    try {
+        const systemId = parseSystemIdParam(req, res);
+        if (systemId === null) return;
+
+        const system = systemsRepo.getSystemCoords(systemId);
+        if (!system || !isCoordinate(system.x) || !isCoordinate(system.y)) {
+            return res.json({ success: true, known: false });
+        }
+
+        const result = classifySystemVision({
+            system,
+            players: playersRepo.getSystemVisionCandidates(),
+            holdings: playersRepo.getSystemVisionHoldings(),
+            friendlyTags: friendlyAllianceTags(),
+        });
+        res.json({ success: true, known: true, system: { id: system.id, name: system.name }, ...result });
+    } catch (err) {
+        console.error('[DB Error] Failed to compute system vision:', err);
+        res.status(500).json({ error: 'Failed to retrieve system vision' });
     }
 });
 
