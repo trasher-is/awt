@@ -32,7 +32,7 @@ function player(name, fields = {}) {
     const row = {
         player_id: id, name, ally_tag: 'RUST',
         biology: 0, economy: 0, energy: 0, mathematics: 0, physics: 0, social: 0, science_level: 0,
-        has_intel: 0, intel_updated_at: null, joined: null, battle_race_not_before: null,
+        has_intel: 0, intel_updated_at: null, joined: null, battle_race_not_before: null, resigned_at: null,
         origin_system: null, origin_x: null, origin_y: null,
         est_origin_system: null, est_origin_x: null, est_origin_y: null,
         own_biology: null, own_biology_at: null,
@@ -182,6 +182,22 @@ console.log('\n── What the flag alone must not decide ' + '─'.repeat(37));
         where(r, restarted).list === null, where(r, restarted));
     ok('intel without a biology reading is treated as never scanned, not dropped',
         where(r, noBio).list === 'possible' && where(r, noBio).row.note === 'never-scanned', where(r, noBio));
+}
+
+console.log('\n── Resigned accounts ' + '─'.repeat(55));
+{
+    const naOnly = player('SynthGone1', { science_level: 30, joined: 'N/A' });
+    const stamped = player('SynthGone2', { science_level: 30, joined: '2026-10-01', resigned_at: '2026-12-01T00:00:00Z' });
+    const stampedNoJoined = player('SynthGone3', { science_level: 30, resigned_at: '2026-12-01 00:00:00' });
+    const cameBack = player('SynthBack1', { science_level: 30, joined: '2026-12-05', resigned_at: '2026-12-01T00:00:00Z' });
+    const r = run([naOnly, stamped, stampedNoJoined, cameBack]);
+
+    ok('joined = N/A is the game saying the account resigned: not listed', where(r, naOnly).list === null, where(r, naOnly));
+    ok('resigned_at after the Joined date: not listed', where(r, stamped).list === null, where(r, stamped));
+    ok('resigned_at with no Joined date to weigh it against: not listed', where(r, stampedNoJoined).list === null, where(r, stampedNoJoined));
+    ok('a Joined date AFTER resigned_at is a new life — a watcher must not be hidden by a stale stamp',
+        where(r, cameBack).list === 'possible', where(r, cameBack));
+    ok('resigned accounts are not counted as unplaced either: they are not a gap', r.unplaced === 0, r.unplaced);
 }
 
 console.log('\n── Players we cannot judge ' + '─'.repeat(49));

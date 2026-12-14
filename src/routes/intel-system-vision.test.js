@@ -108,6 +108,8 @@ player(40, 'SynthRival6', 2, { origin_system: 4, ...scanned(12) });
 // Resigned accounts. Both would otherwise show on every system.
 player(41, 'SynthGone1', 2, { science_level: 30, resigned_at: '2026-12-01 00:00:00' });
 player(42, 'SynthGone2', 2, { science_level: 30, joined: 'N/A' });
+// Resigned once, then joined again: the stamp is older than this life of the account.
+player(43, 'SynthBack1', 2, { science_level: 30, joined: '2026-12-05', resigned_at: '2026-12-01 00:00:00' });
 
 const names = list => (list || []).map(r => r.name).sort();
 
@@ -131,7 +133,7 @@ const names = list => (list || []).map(r => r.name).sort();
         ok('with no home either, the largest planet is the estimate', r3 && r3.note === 'origin-estimated' && r3.needed === 10, r3);
 
         ok('possible: an unscanned player in range, and one who reaches only from their nearest holding',
-            names(b.possible).join() === 'SynthRival4,SynthRival5', names(b.possible));
+            names(b.possible).join() === 'SynthBack1,SynthRival4,SynthRival5', names(b.possible));
         const r5 = (b.possible || []).find(r => r.name === 'SynthRival5');
         ok('the nearest holding is named on the row', r5 && r5.note === 'nearest-holding' && r5.noteSystem && r5.noteSystem.name === 'Near', r5);
 
@@ -147,6 +149,8 @@ const names = list => (list || []).map(r => r.name).sort();
         ok('a player out of range is in no list', !everyone.includes('SynthRival6'), everyone);
         ok('resigned accounts are left out, by resigned_at and by joined = N/A',
             !everyone.includes('SynthGone1') && !everyone.includes('SynthGone2'), everyone);
+        ok('an account that resigned and then joined again is listed — resigned_at is not cleared on return',
+            names(b.possible).includes('SynthBack1'), names(b.possible));
         ok('nobody is in two lists', new Set(everyone).size === everyone.length, everyone);
         ok('unplaced is a number', Number.isInteger(b.unplaced), b.unplaced);
 

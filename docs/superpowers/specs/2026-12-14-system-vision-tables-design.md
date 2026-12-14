@@ -1,6 +1,6 @@
 # System page: who sees this system
 
-Date: 2026-12-14 · Branch: `feat/system-vision-tables` · Status: awaiting owner approval
+Date: 2026-12-14 · Branch: `feat/system-vision-tables` · Status: approved by the owner on 2026-12-14, implemented on this branch
 
 ## Intent
 
@@ -75,9 +75,13 @@ viewer's biology and exclude the viewer's alliance.
 
 ### 1. Who is considered
 
-Every row in `players` except resigned accounts: `resigned_at` set, or `joined = 'N/A'`,
-which is the game's own resignation signal and the only one present for accounts the
-per-player API call can no longer read *(author's call, see below)*.
+Every row in `players` except resigned accounts. An account counts as resigned when
+`joined = 'N/A'`, the game's own marker and the only one present once the per-player API
+call stops answering for it, or when `resigned_at` is set and no later Joined date
+contradicts it. `resigned_at` is written only by that API call and nothing clears it when
+an account comes back, so a Joined date after the stamp means a new life and the player is
+listed. Filtering on the stamp alone would hide returned players *(author's call, see
+below)*.
 The viewer is included and lands in green like any other member.
 
 ### 2. Radius and how sure it is
@@ -115,8 +119,8 @@ age shown on each row is what tells the reader how far to trust it.
 1. **Game origin**: `origin_system` with coordinates, as the Players button stored it.
    Certain.
 2. **Likely origin**, when the game origin is missing:
-   - `home_system_id`, the first planet on the player's profile, when a profile scrape
-     recorded one;
+   - `home_system_id`, the top planet on the player's scraped profile, when a profile
+     scrape recorded one;
    - otherwise the system of the player's largest planet on the hub's map. This is the
      existing estimate in `THREAT_ORIGIN_JOINS`, right 34 times out of 34 against known
      origins.
@@ -217,14 +221,15 @@ No schema change. `trasher-is/awt` and `holi87/awt` both had zero open pull requ
 
 ## Calls made by the author, open to correction
 
-- Resigned players (`resigned_at` set or `joined = 'N/A'`) are left out.
+- Resigned players are left out: `joined = 'N/A'`, or `resigned_at` with no later Joined date.
 - A member's own Science page read counts as a confirmed biology for green.
 - An outdated report whose recorded biology still reaches stays red.
 - A confirmed player placed only by the nearest-holding assumption goes to yellow, not red.
 - The viewer counts as friendly vision.
 - Empty tables are shown with `(0)` instead of being hidden.
 - Unplaced players get a footer count, not rows.
-- The response is not cached; it is two indexed queries and a loop over a few hundred rows.
+- The response is not cached. Measured on a scratch database with 1200 players and 4800
+  planets: 6 ms median for both queries and the classification.
 
 ## Left to the builder
 

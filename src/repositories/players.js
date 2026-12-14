@@ -560,14 +560,13 @@ function countThreatPlayersByScience(threshold, excludeId) {
 // guessed from the science level. json_valid guards the read: json_extract raises on
 // malformed text, and one unreadable row must not fail the query for every system page.
 //
-// Resigned accounts are left out by both signals. resigned_at comes from the per-player API
-// call, which stops answering for a resigned account, so joined = 'N/A' — the game's own
-// marker — is the only one many of them carry. A resigned player sees nothing, and with a
-// high science level would otherwise be listed on every system.
+// Resigned accounts are NOT filtered here. resigned_at is never cleared when an account
+// comes back, so a WHERE on it would hide returned players; the classifier weighs it against
+// the Joined date instead (hasResigned in system-vision.js), and needs both columns to do so.
 const getSystemVisionCandidatesStmt = db.prepare(`
     SELECT p.id AS player_id, p.name, a.tag AS ally_tag,
            p.biology, p.economy, p.energy, p.mathematics, p.physics, p.social, p.science_level,
-           p.has_intel, p.intel_updated_at, p.joined, p.battle_race_not_before,
+           p.has_intel, p.intel_updated_at, p.joined, p.battle_race_not_before, p.resigned_at,
            p.origin_system, os.x AS origin_x, os.y AS origin_y,
            es.id AS est_origin_system, es.x AS est_origin_x, es.y AS est_origin_y,
            CASE WHEN json_valid(r.levels_json) THEN json_extract(r.levels_json, '$.Biology') END AS own_biology,
@@ -584,7 +583,6 @@ const getSystemVisionCandidatesStmt = db.prepare(`
          LIMIT 1)
     )
     LEFT JOIN science_research r ON r.player_id = p.id
-    WHERE p.resigned_at IS NULL AND IFNULL(p.joined, '') != 'N/A'
 `);
 function getSystemVisionCandidates() {
     return getSystemVisionCandidatesStmt.all();

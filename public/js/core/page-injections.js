@@ -2402,6 +2402,11 @@ export async function initSystemVision() {
     const existing = document.getElementById('aw-system-vision');
     if (existing && existing.getAttribute('data-key') === String(systemId)) return;
 
+    // Checked BEFORE the fetch. With nowhere to put the panel nothing is ever inserted, so
+    // no data-key is left behind to stop the next pass — and every view-hook pass on such a
+    // page would run the whole-roster query again just to throw the answer away.
+    if (!systemPlanTimersRow()) return;
+
     let data;
     try {
         const res = await fetch(`/hub-api/intel/system-vision/${systemId}`);

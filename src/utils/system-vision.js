@@ -26,7 +26,28 @@
 const { systemDistance, bioNeededFor, isCoordinate, WHOLE_MAP_BIOLOGY } = require('../../public/js/utils/vision-model.js');
 const { hasCurrentIntel } = require('../../public/js/utils/battle-model.js');
 const { scienceLag } = require('../../public/js/utils/intel-freshness.js');
+const { parseTimestamp } = require('../../public/js/utils/sqlite-time.js');
 const { resolveThreatOrigin, SOURCE_GAME, SOURCE_ESTIMATED } = require('./threat-vision');
+
+// A resigned account sees nothing, and with a high science level it would otherwise sit in
+// the yellow table of every system. Two signals, because neither is enough alone:
+//
+//   joined = 'N/A'  the game's own marker, and the only one an account carries once the
+//                   per-player API call has stopped answering for it
+//   resigned_at     written by that API call — and by nothing else. No restart path clears
+//                   it, so it can outlive the resignation it records.
+//
+// That second point decides which way this fails. An account that resigned and came back
+// has a Joined date AFTER the stamp, and it is a live watcher again: trusting the stamp
+// there would silently drop a real player from the tables, which is the one mistake this
+// panel must not make. With no later Joined date to contradict it, the stamp stands.
+function hasResigned(row) {
+    if (row.joined === 'N/A') return true;
+    if (!row.resigned_at) return false;
+    const resigned = parseTimestamp(row.resigned_at);
+    const joined = parseTimestamp(row.joined);
+    return !(resigned && joined && joined.getTime() > resigned.getTime());
+}
 
 const positive = (value) => {
     const n = Number(value);
@@ -201,7 +222,7 @@ function classifySystemVision({ system, players, holdings, friendlyTags } = {}) 
     const held = groupHoldings(holdings);
 
     for (const row of Array.isArray(players) ? players : []) {
-        if (!row) continue;
+        if (!row || hasResigned(row)) continue;
         const friendly = !!row.ally_tag && tags.has(String(row.ally_tag).toUpperCase());
         const radius = radiusOf(row, friendly);
         const places = placesOf(row, system, friendly ? null : held.get(row.player_id));
