@@ -75,7 +75,7 @@
                     <div style="overflow-x:auto;">
                     <table style="width:100%;font-size:0.9em;border-collapse:collapse;">
                         <thead><tr style="color:#888;">
-                            <th style="${CELL}">Player</th><th style="${CELL}">Alliance</th><th style="${CELL}">Bio</th><th style="${CELL}">Needs</th><th style="${CELL}">Intel age</th><th style="${CELL}">Note</th>
+                            <th style="${CELL}">Player</th><th style="${CELL}">Alliance</th><th style="${CELL}">Bio</th><th style="${CELL}">Needs</th><th style="${CELL}">Intel from</th><th style="${CELL}">Note</th>
                         </tr></thead>
                         <tbody>${rows.map(r => rowHtml(r, formatIntelAge)).join('')}
                         </tbody>

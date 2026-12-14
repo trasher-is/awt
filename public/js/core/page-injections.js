@@ -10,6 +10,7 @@ import '../utils/login-gaps.js';     // side-effect import: AWLoginGaps, the pro
 import '../utils/manual-intel-form.js'; // side-effect import: AWManualIntelForm, the screenshot-entry form
 import '../utils/player-history-parser.js'; // side-effect import: AWPlayerHistory, old names off the History page
 import '../utils/system-plan-panel.js'; // side-effect import: AWSystemPlanPanel, the collapsed system-plan panel's HTML
+import '../utils/system-vision-panel.js'; // side-effect import: AWSystemVisionPanel, the "who sees this system" tables' HTML
 import '../utils/social-hint.js';    // side-effect import: AWSocialHint, the Science page's Social marker (needs game-tables above)
 import '../utils/research-time.js';  // side-effect import: AWResearch, research time shared by the calculator and the Economy countdown
 import '../utils/fleet-launch-target-dossier.js'; // side-effect import: AWTargetDossier, the launch-form target-info render logic
@@ -2375,6 +2376,75 @@ export async function initSystemPlan() {
         promptWrap.innerHTML = buildSystemPlanEditFormHtml('');
         wireEditForm(promptWrap, systemId);
     });
+}
+
+// ---------------------------------------------------------------
+// SYSTEM VISION — /Game/Map/SolarSystem/{id}
+// Who sees this system, as three collapsed tables: confirmed (red), possible (yellow) and
+// friendly (green). The server decides who belongs where (src/utils/system-vision.js) and
+// system-vision-panel.js builds the HTML; this only fetches, inserts and wires the toggles.
+// It reads what the hub already holds — no request to the game.
+//
+// ORDER ON THE PAGE: below the system-plan block, whichever of the two finishes first. The
+// plan panel (or the admins' "Add a system plan" button) always inserts itself directly
+// after the timers row, so it lands above anything already there; this one goes after the
+// plan block when that exists and after the timers row when it does not. Both arrival
+// orders, and a plan re-render after a save, therefore give the same layout — and the
+// panel still shows for a member who has no plan block at all.
+// ---------------------------------------------------------------
+export async function initSystemVision() {
+    const match = window.location.pathname.match(/solarsystem\/(\d+)/i) || window.location.pathname.match(/\/system\/(\d+)/i);
+    const systemId = match ? parseInt(match[1], 10) : NaN;
+    if (!Number.isInteger(systemId) || systemId <= 0) return;
+
+    // Same data-key skip as the system plan: a navigation to a different system re-fetches,
+    // a routine view-hook pass over the same page does not.
+    const existing = document.getElementById('aw-system-vision');
+    if (existing && existing.getAttribute('data-key') === String(systemId)) return;
+
+    let data;
+    try {
+        const res = await fetch(`/hub-api/intel/system-vision/${systemId}`);
+        data = await res.json();
+    } catch (err) {
+        return; // best-effort — the next view-hook pass retries
+    }
+
+    // The await above is where a second pass, or a navigation, can overtake this one.
+    const current = window.location.pathname.match(/solarsystem\/(\d+)/i) || window.location.pathname.match(/\/system\/(\d+)/i);
+    if (!current || parseInt(current[1], 10) !== systemId) return;
+    const stale = document.getElementById('aw-system-vision');
+    if (stale && stale.getAttribute('data-key') === String(systemId)) return;
+    if (stale) stale.remove();
+
+    // known: false is a system the hub has no coordinates for. No panel is better than
+    // three tables that say "nobody" about a system nothing can be measured to.
+    if (!data || !data.success || !data.known) return;
+
+    const anchor = document.getElementById('aw-system-plan')
+        || document.getElementById('aw-system-plan-add')
+        || systemPlanTimersRow();
+    if (!anchor || !anchor.parentNode) return;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'row';
+    wrap.id = 'aw-system-vision';
+    wrap.setAttribute('data-key', String(systemId));
+    wrap.innerHTML = globalThis.AWSystemVisionPanel.buildSystemVisionHtml(data, {
+        formatIntelAge: (v) => formatSqliteUtc(v, undefined, ''),
+    });
+
+    wrap.querySelectorAll('[data-aw-svision-kind]').forEach(section => {
+        const body = section.querySelector('[data-aw-svision-body]');
+        const chevron = section.querySelector('[data-aw-svision-chevron]');
+        section.querySelector('[data-aw-svision-toggle]').addEventListener('click', () => {
+            const open = body.style.display !== 'none';
+            body.style.display = open ? 'none' : 'block';
+            chevron.className = open ? 'bi bi-chevron-down' : 'bi bi-chevron-up';
+        });
+    });
+
+    anchor.insertAdjacentElement('afterend', wrap);
 }
 
 // ---------------------------------------------------------------

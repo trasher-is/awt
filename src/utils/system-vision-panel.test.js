@@ -48,7 +48,7 @@ console.log('\n── Counts and structure ' + '─'.repeat(52));
     ok('all three start collapsed', (html.match(/data-aw-svision-body[^>]*display:\s*none/g) || []).length === 3);
     ok('an empty table still shows, and says so', section(html, 'friendly').includes('Nobody.'));
     ok('a table with rows does not say "Nobody."', !section(html, 'confirmed').includes('Nobody.'));
-    ok('the column heads are there', ['Player', 'Alliance', 'Bio', 'Needs', 'Intel age', 'Note'].every(h => section(html, 'confirmed').includes(`>${h}<`)));
+    ok('the column heads are there', ['Player', 'Alliance', 'Bio', 'Needs', 'Intel from', 'Note'].every(h => section(html, 'confirmed').includes(`>${h}<`)));
     ok('the three borders differ, so the tables read as red, yellow and green',
         section(html, 'confirmed').includes('#a33') && section(html, 'possible').includes('#a80') && section(html, 'friendly').includes('#3a7'));
     ok('no footer when everyone could be judged', !html.includes('could not be judged'));
@@ -74,7 +74,7 @@ console.log('\n── Cells ' + '─'.repeat(67));
     ok('the player name links to the profile', red.includes('href="/Game/Players/Profile/7"') && red.includes('>SynthRival7</a>'), red);
     ok('the alliance tag is shown, and its absence is not "null"', red.includes('RUST') && !red.includes('null'), red);
     ok('the formatIntelAge callback is used, not a hardcoded format', yellow.includes('age(2026-11-01 00:00:00)'), yellow);
-    ok('no intel time means an empty age cell, and the callback is not asked', !red.includes('age('), red);
+    ok('no intel time means an empty cell, and the callback is not asked', !red.includes('age('), red);
 }
 {
     const html = buildSystemVisionHtml({ confirmed: [row({ needed: null, bio: 5 })], possible: [], friendly: [], unplaced: 0 });

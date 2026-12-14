@@ -48,6 +48,7 @@ function isEmpty() {
 function wipe() {
     db.exec(`
         DELETE FROM alliance_member_stats;
+        DELETE FROM science_research;
         DELETE FROM planets;
         DELETE FROM players;
         DELETE FROM alliances;
@@ -141,6 +142,39 @@ function seed() {
                 );
             }
         }
+
+        // SYSTEM-PAGE VISION TABLES. Everyone above has a small radius and no intel, which
+        // leaves "who sees this system" with nothing to show. These rows put one player in
+        // each kind of table row, so the panel can be reviewed without live data.
+        //
+        // Plain statements with fixed values and a fixed timestamp, placed AFTER every
+        // rnd() call: one more random draw up there would reshuffle the whole galaxy, and
+        // a wall-clock time would make two runs differ.
+        const INTEL_AT = '2026-12-01 12:00:00';
+        const setIntel = db.prepare(`
+            UPDATE players SET has_intel = 1, intel_updated_at = ?, biology = ?, economy = ?, energy = ?,
+                mathematics = ?, physics = ?, social = ?, science_level = ? WHERE id = ?`);
+        const scan = (id, bio, science = bio) => setIntel.run(INTEL_AT, bio, bio, bio, bio, bio, bio, science, id);
+        const setScience = db.prepare(`UPDATE players SET science_level = ? WHERE id = ?`);
+        const forgetOrigin = db.prepare(`UPDATE players SET origin_system = NULL WHERE id = ?`);
+
+        scan(others[0], 26);                 // red: sees the whole map
+        scan(others[1], 6);                  // red: reaches what is within 6 of the origin
+        scan(others[2], 5);                  // red or yellow by estimate: origin unknown
+        forgetOrigin.run(others[2]);
+        scan(others[3], 3, 9);               // yellow: intel outdated, science level ran ahead
+        setScience.run(26, others[4]);       // yellow: never scanned, may see the whole map
+        setScience.run(6, others[5]);        // yellow: never scanned, origin unknown
+        forgetOrigin.run(others[5]);
+
+        // Green. A member's biology normally comes from their own Science page, not from
+        // intel — nobody scans an ally — so two get that read and one gets a report.
+        const ownRead = db.prepare(`
+            INSERT INTO science_research (player_id, observed_at, science_rate, levels_json, queue_json)
+            VALUES (?, ?, NULL, ?, '[]')`);
+        ownRead.run(ours[2], '2026-12-01T12:00:00.000Z', JSON.stringify({ Biology: 6 }));
+        ownRead.run(ours[3], '2026-12-01T12:00:00.000Z', JSON.stringify({ Biology: 8 }));
+        scan(ours[4], 7);
     });
 
     run();

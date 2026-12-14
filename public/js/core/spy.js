@@ -1,7 +1,7 @@
 import { initLaunchPlanLinks } from './launch-plan-links.js';
 import { initSupplyUnitButtons } from './su-spend-buttons.js';
 import { initBuildingValueHints } from './building-value-hints.js';
-import { initPlanetPopTimers, initScienceCultureCalc, initAllianceNewsAlerts, initStarbaseTimer, initScienceTimers, initScienceLevelCalculator, initProfilePLGrowth, initProfileHubIntel, initFleetTimers, initAutoProduceFinishDates, initColonizeLaunchWindows, initAllianceRelationIcons, initEcoBonusJoinDates, initFleetLaunchModalETA, initSocialHint, initEconomyMilestone, initBioThreatPills, initFleetLaunchTargetDossier, initSystemPlan } from './page-injections.js';
+import { initPlanetPopTimers, initScienceCultureCalc, initAllianceNewsAlerts, initStarbaseTimer, initScienceTimers, initScienceLevelCalculator, initProfilePLGrowth, initProfileHubIntel, initFleetTimers, initAutoProduceFinishDates, initColonizeLaunchWindows, initAllianceRelationIcons, initEcoBonusJoinDates, initFleetLaunchModalETA, initSocialHint, initEconomyMilestone, initBioThreatPills, initFleetLaunchTargetDossier, initSystemPlan, initSystemVision } from './page-injections.js';
 import { initNewsIncomingTools } from '../ui/news-incoming.js';
 import { isEnabled as enabled, isReady as settingsReady, onChange as onSettingsChange, whenReady as whenSettingsReady } from '../ui/hub-settings-store.js';
 import { initLocalGameTimestamps } from './page-injections.js';
@@ -564,6 +564,7 @@ export function initSpy() {
                 if (enabled('inject.launchEta')) initFleetLaunchModalETA();
                 if (pathLower.includes('/game/map/solarsystem') || pathLower.includes('/game/system')) {
                     if (enabled('inject.systemPlan')) initSystemPlan().catch(err => console.error('[Spy] system plan failed:', err.message));
+                    if (enabled('inject.systemVision')) initSystemVision().catch(err => console.error('[Spy] system vision failed:', err.message));
                 }
             }
             if (pathLower.includes('/game/news')) {

@@ -127,7 +127,7 @@ Exact copy:
 |---|---|
 | Headline | `Vision on this system: {c} confirmed · {p} possible · {f} friendly` |
 | Section titles | `Sees this system ({n})` · `May see this system ({n})` · `Friendly vision ({n})` |
-| Column heads | `Player`, `Alliance`, `Bio`, `Needs`, `Intel age`, `Note` |
+| Column heads | `Player`, `Alliance`, `Bio`, `Needs`, `Intel from`, `Note` |
 | Empty section body | `Nobody.` |
 | Footer, only when `unplaced > 0` | `{n} player(s) could not be judged: no origin or no science data on record.` |
 | `whole-map` | `sees the whole map` |
@@ -172,7 +172,7 @@ Exact copy:
 
 - [ ] **Step 4: Run `node src/utils/hub-settings.test.js`.** Ends with `0 failed`.
 
-- [ ] **Step 5: Extend the seed.** Give three `SynthRival` rows current intel (`has_intel = 1`, `intel_updated_at = datetime('now')`, all six sciences set, one of them `biology = 26`), set one other rival to `science_level = 26`, and raise two `SynthMember` rows to `biology = 6` so green is populated on most systems.
+- [ ] **Step 5: Extend the seed.** Give three `SynthRival` rows current intel (`has_intel = 1`, `intel_updated_at` at a fixed time, because the seed is deterministic, all six sciences set, one of them `biology = 26`), set one other rival to `science_level = 26`, and raise two `SynthMember` rows to `biology = 6` so green is populated on most systems.
 
 - [ ] **Step 6: Check in the browser.** `node scripts/seed-dev-galaxy.js --force` against a scratch database (`AWT_DB_PATH`), `COOKIE_SECURE=false npm run dev`, open a system page: three tables, collapsed, counts match the headline, each expands; the panel sits below the system-plan block; switching the extra off in Settings removes it. Where the proxied game page cannot be opened locally, fetch the route for three system ids and render `buildSystemVisionHtml` in a scratch page instead, and say so in the pull request.
 

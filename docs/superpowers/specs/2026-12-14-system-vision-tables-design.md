@@ -173,7 +173,7 @@ Vision on this system: 3 confirmed · 5 possible · 4 friendly
 2 players could not be placed (no origin, no planets on record).
 ```
 
-Expanded table columns: Player (link to the profile) · Alliance · Bio · Needs · Intel age · Note.
+Expanded table columns: Player (link to the profile) · Alliance · Bio · Needs · Intel from · Note.
 
 - **Bio** is the recorded level for confirmed rows and `≤ N` for a ceiling.
 - **Needs** is the biology required from that player's origin, or `whole map`.
