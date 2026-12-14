@@ -545,6 +545,63 @@ function countThreatPlayersByScience(threshold, excludeId) {
     return countThreatPlayersByScienceStmt.get(threshold, excludeId).count;
 }
 
+// SYSTEM VISION — everyone who could see ONE system (the system page's three tables; the
+// sorting is src/utils/system-vision.js). The threat queries above cannot serve it: they are
+// capped at 25 rows, thresholded against the viewer's own biology, and leave the viewer's
+// alliance out, and this needs the whole roster, friendly players included.
+//
+// est_origin_* carries the LIKELY origin for a player the game never gave us one for: the
+// home system a profile scrape recorded (the first planet on their profile) when there is
+// one, otherwise the system of their largest planet, as THREAT_ORIGIN_JOINS has it. Same
+// column names as the threat queries on purpose, so resolveThreatOrigin reads both.
+//
+// own_biology is a member's own Science page read. A member usually has no intel row of
+// their own — nobody scans an ally — so without it their biology would only ever be
+// guessed from the science level. json_valid guards the read: json_extract raises on
+// malformed text, and one unreadable row must not fail the query for every system page.
+//
+// Resigned accounts are left out by both signals. resigned_at comes from the per-player API
+// call, which stops answering for a resigned account, so joined = 'N/A' — the game's own
+// marker — is the only one many of them carry. A resigned player sees nothing, and with a
+// high science level would otherwise be listed on every system.
+const getSystemVisionCandidatesStmt = db.prepare(`
+    SELECT p.id AS player_id, p.name, a.tag AS ally_tag,
+           p.biology, p.economy, p.energy, p.mathematics, p.physics, p.social, p.science_level,
+           p.has_intel, p.intel_updated_at, p.joined, p.battle_race_not_before,
+           p.origin_system, os.x AS origin_x, os.y AS origin_y,
+           es.id AS est_origin_system, es.x AS est_origin_x, es.y AS est_origin_y,
+           CASE WHEN json_valid(r.levels_json) THEN json_extract(r.levels_json, '$.Biology') END AS own_biology,
+           r.observed_at AS own_biology_at
+    FROM players p
+    LEFT JOIN alliances a ON a.id = p.alliance_id
+    LEFT JOIN systems os ON os.id = p.origin_system
+    LEFT JOIN systems es ON es.id = COALESCE(
+        (SELECT hs.id FROM systems hs
+         WHERE hs.id = p.home_system_id AND hs.x IS NOT NULL AND hs.y IS NOT NULL),
+        (SELECT pl.system_id FROM planets pl
+         WHERE pl.owner_id = p.id
+         ORDER BY pl.population DESC, pl.planet_index ASC
+         LIMIT 1)
+    )
+    LEFT JOIN science_research r ON r.player_id = p.id
+    WHERE p.resigned_at IS NULL AND IFNULL(p.joined, '') != 'N/A'
+`);
+function getSystemVisionCandidates() {
+    return getSystemVisionCandidatesStmt.all();
+}
+
+// Every system each player holds a planet in — the "nearest holding" a foreign player's
+// vision is measured from when the game never told us where they started.
+const getSystemVisionHoldingsStmt = db.prepare(`
+    SELECT DISTINCT pl.owner_id AS player_id, s.id, s.name, s.x, s.y
+    FROM planets pl
+    JOIN systems s ON s.id = pl.system_id
+    WHERE pl.owner_id IS NOT NULL AND s.x IS NOT NULL AND s.y IS NOT NULL
+`);
+function getSystemVisionHoldings() {
+    return getSystemVisionHoldingsStmt.all();
+}
+
 const getPlayerTravelStatsByNameStmt = db.prepare(`SELECT name, race_speed, energy FROM players WHERE name LIKE ?`);
 function getPlayerTravelStatsByName(name) {
     return getPlayerTravelStatsByNameStmt.get(name);
@@ -1138,6 +1195,7 @@ module.exports = {
     BIO_THREAT_MARGIN_CONFIRMED, BIO_THREAT_MARGIN_SUSPECTED,
     getPlayerBiologyByName, getThreatPlayersByBiology, getThreatPlayersByScience,
     countThreatPlayersByBiology, countThreatPlayersByScience,
+    getSystemVisionCandidates, getSystemVisionHoldings,
     getPlayerTravelStatsByName, countUnaffiliatedIntelPlayers, listUnaffiliatedIntelPlayers,
     listAllianceIntelPlayers, getPlayerFullById, getPlayerFullByName,
     getAllianceOriginPlayersBrief, getAllianceOriginPlayersDetailed, getPlayerCombatStats,
