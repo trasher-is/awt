@@ -61,8 +61,11 @@ export async function scrapeAlliance() {
         report.tryRow(() => {
             const mId = parseInt(btn.getAttribute('href').split('/').pop(), 10);
 
-            // Find the matching profile link on the page using the ID to steal the name string
-            const playerProfileLink = document.querySelector(`a[href^="/Game/Players/Profile/${mId}"]`);
+            // Find the matching profile link on the page using the ID to steal the name string.
+            // The whole id has to match: a plain href^= prefix gave member 4 the name of
+            // member 423 (issue #376).
+            const playerProfileLink = [...document.querySelectorAll('a[href^="/Game/Players/Profile/"]')]
+                .find(a => Number(a.getAttribute('href').match(/\/Profile\/(\d+)/)?.[1]) === mId);
             if (!playerProfileLink) {
                 report.problem('member button without a matching profile link', `member ${mId}`);
                 return false;
