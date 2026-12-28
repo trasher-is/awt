@@ -772,7 +772,12 @@ export async function triggerAllianceStatsUpdate() {
         }
 
         if (typeof window.showToast === 'function') window.showToast(`Updating ${memberLinks.length} members' data...`);
-        const syncedIds = [];
+        // Who is in the alliance comes from the member list itself, never from which member
+        // pages happened to load: a page that failed is not a member who left (issue #376).
+        const rosterIds = memberLinks
+            .map(link => link.href.match(/\/Member\/(\d+)/))
+            .filter(Boolean)
+            .map(m => parseInt(m[1], 10));
         const tradePairs = [];
         for (const link of memberLinks) {
             try {
@@ -814,14 +819,13 @@ export async function triggerAllianceStatsUpdate() {
                 };
 
                 await fetch('/hub-api/sync/alliance-stats', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-                syncedIds.push(payload.player_id);
             } catch (e) {}
         }
         // Reconcile the roster: drop stats for members who have since resigned/left,
         // so they no longer appear in alliance stats or the trade-agreements board.
-        if (syncedIds.length) {
+        if (rosterIds.length) {
             try {
-                await fetch('/hub-api/sync/alliance-roster', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ member_ids: syncedIds }) });
+                await fetch('/hub-api/sync/alliance-roster', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ member_ids: rosterIds }) });
             } catch (e) {}
         }
         // Sync completed trade agreements gathered from members' Trade Partners tables.
